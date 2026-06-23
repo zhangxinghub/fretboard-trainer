@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fretboard Trainer</title>
+<style>
+  :root {
+    --bg: #0f1419; --panel: #1a212b; --panel-2: #222c38; --border: #2e3a47;
+    --text: #e7edf3; --muted: #8b9bab; --accent: #2dd4bf; --accent-ink: #052e2b;
+    --warn: #fb7185; --shadow: 0 10px 30px rgba(0,0,0,.35);
+  }
+  [data-theme="light"] {
+    --bg: #f4f6f8; --panel: #ffffff; --panel-2: #eef2f6; --border: #d8e0e8;
+    --text: #16202b; --muted: #5b6b7b; --accent: #0d9488; --accent-ink: #ffffff;
+    --warn: #e11d48; --shadow: 0 10px 30px rgba(20,40,60,.10);
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", Helvetica, Arial, sans-serif;
+    display: flex; flex-direction: column; align-items: center; min-height: 100%;
+    padding: 16px 16px 36px; -webkit-font-smoothing: antialiased;
+  }
+  .wrap { width: 100%; max-width: 660px; }
+  .topbar { display: flex; justify-content: flex-end; margin-bottom: 8px; }
+  .lang {
+    appearance: none; cursor: pointer; font-weight: 700; font-size: .85rem;
+    background: var(--panel); color: var(--text);
+    border: 1px solid var(--border); border-radius: 999px; padding: 7px 16px; transition: .15s;
+  }
+  .lang:hover { border-color: var(--accent); color: var(--accent); }
+  header { text-align: center; margin-bottom: 18px; }
+  header h1 { margin: 0; font-size: 1.35rem; letter-spacing: .2px; }
+  header p { margin: 4px 0 0; color: var(--muted); font-size: .9rem; }
+  .seg {
+    display: flex; gap: 6px; padding: 6px; background: var(--panel);
+    border: 1px solid var(--border); border-radius: 14px; margin: 0 auto 16px; width: fit-content;
+  }
+  .seg button {
+    appearance: none; border: 0; cursor: pointer; background: transparent; color: var(--muted);
+    font-size: 1rem; font-weight: 600; padding: 10px 22px; border-radius: 10px; transition: .15s;
+  }
+  .seg button.active { background: var(--accent); color: var(--accent-ink); }
+  .card {
+    position: relative; overflow: hidden; background: var(--panel); border: 1px solid var(--border);
+    border-radius: 22px; box-shadow: var(--shadow); padding: 30px 24px 0; margin-bottom: 18px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    min-height: 270px; text-align: center;
+  }
+  .caption {
+    text-transform: uppercase; letter-spacing: .14em; font-size: .72rem;
+    font-weight: 700; color: var(--muted); min-height: 1em;
+  }
+  .challenge {
+    font-weight: 800; line-height: 1.08; font-size: clamp(2.6rem, 13vw, 5.6rem);
+    margin: 14px 0 6px; font-variant-numeric: tabular-nums; word-spacing: .04em;
+  }
+  .challenge .root { color: var(--accent); }
+  .hint { color: var(--muted); font-size: .95rem; min-height: 1.2em; margin-bottom: 26px; }
+  .secs {
+    position: absolute; top: 14px; right: 18px; font-size: .85rem;
+    color: var(--muted); font-variant-numeric: tabular-nums;
+  }
+  .bar { position: absolute; left: 0; bottom: 0; height: 7px; width: 100%; background: transparent; }
+  .bar > span {
+    display: block; height: 100%; width: 100%; background: var(--accent);
+    border-radius: 0 4px 0 0; transform-origin: left center;
+  }
+  .controls { display: flex; gap: 10px; justify-content: center; margin-bottom: 18px; flex-wrap: wrap; }
+  button.btn {
+    appearance: none; cursor: pointer; font-weight: 700; font-size: 1rem; border-radius: 12px;
+    padding: 13px 20px; border: 1px solid var(--border); background: var(--panel-2);
+    color: var(--text); transition: .15s; min-width: 96px;
+  }
+  button.btn:hover { border-color: var(--accent); }
+  button.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); min-width: 140px; }
+  button.btn:active { transform: translateY(1px); }
+  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 16px; padding: 18px 20px; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .row + .row { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border); }
+  .row label { font-weight: 600; }
+  .row .val { color: var(--accent); font-variant-numeric: tabular-nums; font-weight: 700; }
+  input[type=range] {
+    -webkit-appearance: none; appearance: none; width: 100%; height: 6px;
+    background: var(--panel-2); border-radius: 999px; outline: none; margin-top: 12px;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none; width: 24px; height: 24px; border-radius: 50%;
+    background: var(--accent); cursor: pointer; border: 3px solid var(--panel); box-shadow: 0 1px 4px rgba(0,0,0,.3);
+  }
+  input[type=range]::-moz-range-thumb {
+    width: 22px; height: 22px; border-radius: 50%; background: var(--accent); cursor: pointer; border: 3px solid var(--panel);
+  }
+  .slider-wrap { flex-direction: column; align-items: stretch; }
+  .slider-head { display: flex; justify-content: space-between; align-items: baseline; }
+  .switch { position: relative; width: 46px; height: 26px; flex: 0 0 auto; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .track {
+    position: absolute; inset: 0; background: var(--panel-2); border: 1px solid var(--border);
+    border-radius: 999px; transition: .15s; cursor: pointer;
+  }
+  .track::before {
+    content: ""; position: absolute; height: 18px; width: 18px; left: 3px; top: 3px;
+    background: var(--muted); border-radius: 50%; transition: .15s;
+  }
+  .switch input:checked + .track { background: var(--accent); border-color: var(--accent); }
+  .switch input:checked + .track::before { transform: translateX(20px); background: var(--accent-ink); }
+  footer { margin-top: 18px; color: var(--muted); font-size: .82rem; text-align: center; line-height: 1.6; }
+  kbd {
+    background: var(--panel-2); border: 1px solid var(--border); border-bottom-width: 2px;
+    border-radius: 6px; padding: 1px 7px; font-family: inherit; font-size: .8rem; color: var(--text);
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar"><button id="langBtn" class="lang">中文</button></div>
+  <header>
+    <h1 id="title">Fretboard Trainer</h1>
+    <p id="subtitle">Random note &amp; triad challenges &mdash; find them before the timer flips.</p>
+  </header>
+  <div class="seg" role="tablist" aria-label="Practice mode">
+    <button id="modeNotes" class="active" aria-pressed="true">Notes</button>
+    <button id="modeTriads" aria-pressed="false">Triads</button>
+  </div>
+  <div class="card">
+    <div class="secs" id="secs"></div>
+    <div class="caption" id="caption">Ready</div>
+    <div class="challenge" id="challenge">Press&nbsp;Start</div>
+    <div class="hint" id="hint">Notes mode &middot; strings 1&ndash;6</div>
+    <div class="bar"><span id="bar"></span></div>
+  </div>
+  <div class="controls">
+    <button class="btn primary" id="primary">Start</button>
+    <button class="btn" id="next">Next &rarr;</button>
+    <button class="btn" id="reset">Reset</button>
+  </div>
+  <div class="panel">
+    <div class="row slider-wrap">
+      <div class="slider-head">
+        <label for="dur" id="timePer">Time per challenge</label>
+        <span class="val" id="durVal">5 s</span>
+      </div>
+      <input type="range" id="dur" min="1" max="20" step="1" value="5">
+    </div>
+    <div class="row">
+      <label for="sound" id="beepLabel">Beep on change</label>
+      <label class="switch"><input type="checkbox" id="sound"><span class="track" aria-hidden="true"></span></label>
+    </div>
+    <div class="row">
+      <label for="theme" id="themeLabel">Light theme</label>
+      <label class="switch"><input type="checkbox" id="theme"><span class="track" aria-hidden="true"></span></label>
+    </div>
+  </div>
+  <footer>
+    <span class="t-notes" id="exNotes">Example: <b>B @ 3</b> = play B on string 3.</span>
+    <span class="t-triads" id="exTriads" hidden>Example: <b>E: 3 1 7 @ 3</b> = E major&nbsp;7, voice the tones 3&rarr;1&rarr;7, starting the 3 on string&nbsp;3.</span>
+    <br>
+    <span id="kbd"><kbd>Space</kbd> start / pause &middot; <kbd>&rarr;</kbd> next</span>
+  </footer>
+</div>
+<script>
+(function () {
+  "use strict";
+  var NOTES = ["C","#C","D","#D","bD","E","bE","F","#F","G","#G","bG","A","#A","bA","B","bB"];
+  var NOTE_STRINGS  = [1,2,3,4,5,6];
+  var TRIAD_STRINGS = [1,2,3,4];
+  var TRIADS = [
+    { name: "major",   intervals: ["1","3","5"]  },
+    { name: "minor",   intervals: ["1","b3","5"] },
+    { name: "major 7", intervals: ["1","3","7"]  },
+    { name: "minor 7", intervals: ["1","b3","7"] }
+  ];
+  var I18N = {
+    en: {
+      htmlLang: "en", docTitle: "Fretboard Trainer", title: "Fretboard Trainer",
+      subtitle: "Random note & triad challenges — find them before the timer flips.",
+      notes: "Notes", triads: "Triads", ready: "Ready", pressStart: "Press Start",
+      idleNotes: "Notes mode · strings 1–6", idleTriads: "Triads mode · start note on strings 1–4",
+      findNote: "Find the note",
+      quality: { "major":"major triad", "minor":"minor triad", "major 7":"major 7 triad", "minor 7":"minor 7 triad" },
+      playNote:   function (note, s) { return "Play " + note + " on string " + s; },
+      voiceTriad: function (seq, first, s) { return "Voice " + seq + " · start the " + first + " on string " + s; },
+      start: "Start", pause: "Pause", resume: "Resume", next: "Next →", reset: "Reset",
+      timePer: "Time per challenge", sec: function (v) { return v + " s"; },
+      beep: "Beep on change", lightTheme: "Light theme",
+      exNotes: "Example: <b>B @ 3</b> = play B on string 3.",
+      exTriads: "Example: <b>E: 3 1 7 @ 3</b> = E major&nbsp;7, voice the tones 3&rarr;1&rarr;7, starting the 3 on string&nbsp;3.",
+      kbd: "<kbd>Space</kbd> start / pause &middot; <kbd>&rarr;</kbd> next", langBtn: "中文"
+    },
+    zh: {
+      htmlLang: "zh", docTitle: "指板训练器", title: "指板训练器",
+      subtitle: "随机音符与三和弦挑战，在计时结束前找到它们。",
+      notes: "音符", triads: "三和弦", ready: "准备就绪", pressStart: "点击开始",
+      idleNotes: "音符模式 · 第 1–6 弦", idleTriads: "三和弦模式 · 起始音在第 1–4 弦",
+      findNote: "找到这个音",
+      quality: { "major":"大三和弦", "minor":"小三和弦", "major 7":"大七和弦", "minor 7":"小七和弦" },
+      playNote:   function (note, s) { return "在第 " + s + " 弦弹 " + note; },
+      voiceTriad: function (seq, first, s) { return "依次弹 " + seq + " · 起始音 " + first + " 在第 " + s + " 弦"; },
+      start: "开始", pause: "暂停", resume: "继续", next: "下一个 →", reset: "重置",
+      timePer: "每题时间", sec: function (v) { return v + " 秒"; },
+      beep: "切换时提示音", lightTheme: "浅色主题",
+      exNotes: "示例：<b>B @ 3</b> = 在第 3 弦弹 B。",
+      exTriads: "示例：<b>E: 3 1 7 @ 3</b> = E 大七和弦，依次弹 3&rarr;1&rarr;7，起始音 3 在第 3 弦。",
+      kbd: "<kbd>空格</kbd> 开始 / 暂停 &middot; <kbd>&rarr;</kbd> 下一个", langBtn: "EN"
+    }
+  };
+  function randInt(n) { return Math.floor(Math.random() * n); }
+  function pick(arr)  { return arr[randInt(arr.length)]; }
+  function shuffle(arr) {
+    var a = arr.slice();
+    for (var i = a.length - 1; i > 0; i--) { var j = randInt(i + 1); var t = a[i]; a[i] = a[j]; a[j] = t; }
+    return a;
+  }
+  function generate() {
+    if (state.mode === "triads") {
+      var root = pick(NOTES), t = pick(TRIADS), perm = shuffle(t.intervals), s = pick(TRIAD_STRINGS);
+      var seq = perm.join(" ");
+      return { type: "triad", root: root, quality: t.name, perm: perm, seq: seq, s: s, key: "T:" + root + ":" + seq + ":" + s };
+    }
+    var note = pick(NOTES), ns = pick(NOTE_STRINGS);
+    return { type: "note", note: note, s: ns, key: "N:" + note + ":" + ns };
+  }
+  function render(c) {
+    var T = I18N[state.lang];
+    if (c.type === "note") {
+      return { html: '<span class="root">' + c.note + "</span> @ " + c.s, caption: T.findNote, hint: T.playNote(c.note, c.s) };
+    }
+    return { html: '<span class="root">' + c.root + "</span>: " + c.seq + "<br>@ " + c.s, caption: T.quality[c.quality], hint: T.voiceTriad(c.seq, c.perm[0], c.s) };
+  }
+  var state = {
+    lang: "en", mode: "notes", running: false, started: false, durationMs: 5000,
+    challengeStart: 0, accumulated: 0, current: null, rafId: 0, soundOn: false
+  };
+  var $ = function (id) { return document.getElementById(id); };
+  var el = {
+    title: $("title"), subtitle: $("subtitle"), challenge: $("challenge"), caption: $("caption"), hint: $("hint"),
+    bar: $("bar"), secs: $("secs"), primary: $("primary"), next: $("next"), reset: $("reset"),
+    modeNotes: $("modeNotes"), modeTriads: $("modeTriads"), dur: $("dur"), durVal: $("durVal"),
+    sound: $("sound"), theme: $("theme"), timePer: $("timePer"), beepLabel: $("beepLabel"),
+    themeLabel: $("themeLabel"), exNotes: $("exNotes"), exTriads: $("exTriads"), kbd: $("kbd"), langBtn: $("langBtn")
+  };
+  var actx = null;
+  function beep() {
+    if (!state.soundOn) return;
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      actx = actx || new AC();
+      var o = actx.createOscillator(), g = actx.createGain();
+      o.type = "sine"; o.frequency.value = 880;
+      var now = actx.currentTime;
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.exponentialRampToValueAtTime(0.2, now + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
+      o.connect(g); g.connect(actx.destination);
+      o.start(now); o.stop(now + 0.18);
+    } catch (e) { /* ignore */ }
+  }
+  function paintBar(fraction) { el.bar.style.transform = "scaleX(" + Math.max(0, Math.min(1, fraction)) + ")"; }
+  function paintChallenge() {
+    if (!state.current) return;
+    var r = render(state.current);
+    el.challenge.innerHTML = r.html; el.caption.textContent = r.caption; el.hint.innerHTML = r.hint;
+  }
+  function newChallenge() {
+    var T = I18N[state.lang];
+    var prevKey = state.current ? state.current.key : "";
+    var c = generate(), guard = 0;
+    while (c.key === prevKey && guard++ < 20) c = generate();
+    state.current = c; state.started = true; state.accumulated = 0; state.challengeStart = performance.now();
+    paintChallenge();
+    if (!state.running) { paintBar(1); el.secs.textContent = T.sec(Math.round(state.durationMs / 1000)); }
+  }
+  function loop() {
+    if (!state.running) return;
+    var T = I18N[state.lang];
+    var elapsed = state.accumulated + (performance.now() - state.challengeStart);
+    var remaining = state.durationMs - elapsed;
+    paintBar(remaining / state.durationMs);
+    el.secs.textContent = T.sec(Math.max(0, Math.ceil(remaining / 1000)));
+    if (elapsed >= state.durationMs) { beep(); newChallenge(); }
+    state.rafId = requestAnimationFrame(loop);
+  }
+  function start() {
+    var T = I18N[state.lang];
+    if (!state.started) { newChallenge(); } else { state.challengeStart = performance.now(); }
+    state.running = true; el.primary.textContent = T.pause;
+    cancelAnimationFrame(state.rafId); state.rafId = requestAnimationFrame(loop);
+  }
+  function pause() {
+    state.accumulated += performance.now() - state.challengeStart;
+    state.running = false; el.primary.textContent = I18N[state.lang].resume;
+    cancelAnimationFrame(state.rafId);
+  }
+  function togglePlay() { state.running ? pause() : start(); }
+  function next() {
+    beep(); newChallenge();
+    if (state.running) { el.primary.textContent = I18N[state.lang].pause; }
+  }
+  function reset() {
+    var T = I18N[state.lang];
+    state.running = false; state.started = false; state.current = null; state.accumulated = 0;
+    cancelAnimationFrame(state.rafId);
+    el.primary.textContent = T.start; el.caption.textContent = T.ready;
+    el.challenge.innerHTML = T.pressStart;
+    el.hint.innerHTML = state.mode === "triads" ? T.idleTriads : T.idleNotes;
+    el.secs.textContent = ""; paintBar(1);
+  }
+  function setMode(mode) {
+    if (state.mode === mode) return;
+    state.mode = mode;
+    var notes = mode === "notes";
+    el.modeNotes.classList.toggle("active", notes);
+    el.modeTriads.classList.toggle("active", !notes);
+    el.modeNotes.setAttribute("aria-pressed", notes ? "true" : "false");
+    el.modeTriads.setAttribute("aria-pressed", notes ? "false" : "true");
+    el.exNotes.hidden = !notes; el.exTriads.hidden = notes;
+    if (state.started) {
+      state.current = null; newChallenge();
+      if (state.running) { state.challengeStart = performance.now(); }
+    } else { reset(); }
+  }
+  function applyLang(lang) {
+    state.lang = lang;
+    var T = I18N[lang];
+    document.documentElement.setAttribute("lang", T.htmlLang);
+    document.title = T.docTitle;
+    el.title.textContent = T.title; el.subtitle.textContent = T.subtitle;
+    el.modeNotes.textContent = T.notes; el.modeTriads.textContent = T.triads;
+    el.next.textContent = T.next; el.reset.textContent = T.reset;
+    el.timePer.textContent = T.timePer; el.beepLabel.textContent = T.beep; el.themeLabel.textContent = T.lightTheme;
+    el.exNotes.innerHTML = T.exNotes; el.exTriads.innerHTML = T.exTriads; el.kbd.innerHTML = T.kbd;
+    el.langBtn.textContent = T.langBtn; el.durVal.textContent = T.sec(parseInt(el.dur.value, 10));
+    el.primary.textContent = state.running ? T.pause : (state.started ? T.resume : T.start);
+    if (state.current) {
+      paintChallenge();
+      if (!state.running) { el.secs.textContent = T.sec(Math.max(0, Math.ceil((state.durationMs - state.accumulated) / 1000))); }
+    } else {
+      el.caption.textContent = T.ready; el.challenge.innerHTML = T.pressStart;
+      el.hint.innerHTML = state.mode === "triads" ? T.idleTriads : T.idleNotes;
+    }
+  }
+  el.primary.addEventListener("click", togglePlay);
+  el.next.addEventListener("click", next);
+  el.reset.addEventListener("click", reset);
+  el.modeNotes.addEventListener("click", function () { setMode("notes"); });
+  el.modeTriads.addEventListener("click", function () { setMode("triads"); });
+  el.langBtn.addEventListener("click", function () { applyLang(state.lang === "en" ? "zh" : "en"); });
+  el.dur.addEventListener("input", function () {
+    var v = parseInt(el.dur.value, 10);
+    state.durationMs = v * 1000;
+    el.durVal.textContent = I18N[state.lang].sec(v);
+    if (!state.running && state.started) { paintBar(1); el.secs.textContent = I18N[state.lang].sec(v); }
+  });
+  el.sound.addEventListener("change", function () { state.soundOn = el.sound.checked; if (state.soundOn) beep(); });
+  el.theme.addEventListener("change", function () {
+    document.documentElement.setAttribute("data-theme", el.theme.checked ? "light" : "dark");
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+    if (e.code === "Space") { e.preventDefault(); togglePlay(); }
+    else if (e.code === "ArrowRight") { e.preventDefault(); next(); }
+  });
+  reset();
+  applyLang(state.lang);
+})();
+</script>
+</body>
+</html>
